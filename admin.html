@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — Generator Sertifikat</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div id="adminPreviewBanner" class="preview-banner hidden">
+    Mode Preview Aktif — Login otomatis dibuka dengan data lokal (ubah IS_PREVIEW = false di js/supabase-config.js untuk produksi)
+  </div>
+
+  <!-- Halaman Login Admin -->
+  <section id="loginSection" class="login-screen">
+    <div class="login-card">
+      <div style="text-align: center; margin-bottom: 24px;">
+        <span class="brand-icon" style="width: 44px; height: 44px; font-size: 1.2rem; margin-bottom: 10px;">✦</span>
+        <h2 style="font-size: 1.4rem; font-weight: 800;">Login Admin Sertifikat</h2>
+        <p style="font-size: 0.86rem; color: var(--text-body); margin-top: 4px;">
+          Masuk menggunakan akun Admin Supabase Anda
+        </p>
+      </div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email Admin</label>
+          <input type="email" id="loginEmail" class="form-control" placeholder="admin@instansi.go.id" required />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Kata Sandi</label>
+          <div class="password-wrapper">
+            <input type="password" id="loginPassword" class="form-control" placeholder="••••••••" required />
+            <button type="button" id="togglePasswordBtn" class="password-toggle">Lihat</button>
+          </div>
+        </div>
+
+        <div id="loginError" class="alert-box alert-error hidden" style="margin-bottom: 14px;"></div>
+
+        <button type="submit" id="loginBtn" class="btn btn-primary" style="width: 100%;">
+          Masuk ke Dashboard
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 18px;">
+        <a href="index.html" style="font-size: 0.84rem; color: var(--accent-primary); text-decoration: none; font-weight: 600;">
+          ← Kembali ke Portal Peserta
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shell Dashboard Admin -->
+  <div id="dashboardSection" class="admin-shell hidden">
+    <!-- Fixed Desktop Sidebar -->
+    <aside class="admin-sidebar">
+      <div>
+        <a href="index.html" class="brand-logo">
+          <span class="brand-icon">✦</span>
+          <span>Admin E-Sertifikat</span>
+        </a>
+        <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 8px; word-break: break-all;" id="adminUserEmail">
+          admin@supabase
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-btn active" data-tab="tab-template">
+            1. Setting Template
+          </button>
+          <button type="button" class="nav-btn" data-tab="tab-import">
+            2. Import Data Excel
+          </button>
+          <button type="button" class="nav-btn" data-tab="tab-peserta">
+            3. Data & Direct Link
+          </button>
+        </nav>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px;">
+        <a href="index.html" target="_blank" class="btn btn-secondary btn-sm">Buka Portal Publik</a>
+        <button type="button" id="logoutBtn" class="btn btn-danger btn-sm">Keluar (Logout)</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="admin-main">
+      <!-- TAB 1: VISUAL TEMPLATE EDITOR -->
+      <section id="tab-template" class="admin-tab">
+        <div class="admin-card">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px;">
+            <div>
+              <h2 style="font-size: 1.3rem; font-weight: 800;">Pengaturan Template Sertifikat (1x Setting)</h2>
+              <p style="font-size: 0.86rem; color: var(--text-body);">
+                Unggah gambar template kosong, lalu geser langsung teks pada pratinjau atau atur koordinat presisinya.
+              </p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <input type="file" id="bgFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+              <button type="button" id="btnUploadBg" class="btn btn-secondary btn-sm">
+                Unggah Gambar Template
+              </button>
+              <button type="button" id="btnAutoPosition" class="btn btn-secondary btn-sm">
+                Reset Posisi Default
+              </button>
+              <button type="button" id="btnSaveTemplate" class="btn btn-primary btn-sm">
+                Simpan Pengaturan
+              </button>
+            </div>
+          </div>
+
+          <div id="templateSaveStatus" class="alert-box alert-info hidden" style="margin-bottom: 16px;"></div>
+
+          <div class="editor-grid">
+            <!-- Kanvas Interaktif -->
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-body);">
+                  Pratinjau Kanvas (Klik & geser teks untuk memindah posisi)
+                </span>
+                <select id="sampleSelect" class="form-control" style="width: auto; padding: 5px 10px; font-size: 0.8rem;">
+                  <option value="sample">Sampel: Nama Panjang + NIP</option>
+                  <option value="nonasn">Sampel: Non-ASN (Tanpa NIP)</option>
+                </select>
+              </div>
+              <div class="editor-canvas-wrap">
+                <canvas id="editorCanvas"></canvas>
+              </div>
+            </div>
+
+            <!-- Kontrol Koordinat & Font Calibri -->
+            <div>
+              <!-- NAMA -->
+              <div class="field-control-box">
+                <h4>1. NAMA PESERTA <span style="font-size: 0.74rem; font-weight: 600;">Calibri Bold</span></h4>
+                <div class="mini-grid">
+                  <div class="mini-field">
+                    <label>Posisi X (px)</label>
+                    <input type="number" id="namaX" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Posisi Y (px)</label>
+                    <input type="number" id="namaY" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Ukuran Font (px)</label>
+                    <input type="number" id="namaSize" min="10" max="200" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Lebar Maks (px)</label>
+                    <input type="number" id="namaMaxW" min="100" max="4000" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Warna Teks</label>
+                    <input type="color" id="namaColor" style="height: 34px; padding: 2px;" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Perataan</label>
+                    <select id="namaAlign">
+                      <option value="center">Tengah (Center)</option>
+                      <option value="left">Kiri (Left)</option>
+                      <option value="right">Kanan (Right)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- NIP -->
+              <div class="field-control-box">
+                <h4>2. NIP PESERTA <span style="font-size: 0.74rem; font-weight: 600;">Calibri Normal</span></h4>
+                <div class="mini-grid">
+                  <div class="mini-field">
+                    <label>Posisi X (px)</label>
+                    <input type="number" id="nipX" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Posisi Y (px)</label>
+                    <input type="number" id="nipY" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Ukuran Font (px)</label>
+                    <input type="number" id="nipSize" min="10" max="150" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Lebar Maks (px)</label>
+                    <input type="number" id="nipMaxW" min="100" max="4000" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Awalan Teks</label>
+                    <input type="text" id="nipPrefix" placeholder="NIP. " />
+                  </div>
+                  <div class="mini-field">
+                    <label>Warna Teks</label>
+                    <input type="color" id="nipColor" style="height: 34px; padding: 2px;" />
+                  </div>
+                </div>
+                <label style="display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 0.8rem; cursor: pointer;">
+                  <input type="checkbox" id="nipHideEmpty" checked />
+                  Sembunyikan baris NIP otomatis jika peserta Non-ASN (NIP kosong / "-")
+                </label>
+              </div>
+
+              <!-- TIMESTAMP -->
+              <div class="field-control-box" style="margin-bottom: 0;">
+                <h4>3. TIMESTAMP <span style="font-size: 0.74rem; font-weight: 600;">Calibri Normal (Kotak Kiri Bawah)</span></h4>
+                <div class="mini-grid">
+                  <div class="mini-field">
+                    <label>Posisi X (px)</label>
+                    <input type="number" id="tsX" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Posisi Y (px)</label>
+                    <input type="number" id="tsY" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Ukuran Font (px)</label>
+                    <input type="number" id="tsSize" min="8" max="100" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Lebar Kotak Maks (px)</label>
+                    <input type="number" id="tsMaxW" min="50" max="2000" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Warna Teks</label>
+                    <input type="color" id="tsColor" style="height: 34px; padding: 2px;" />
+                  </div>
+                  <div class="mini-field">
+                    <label>Perataan</label>
+                    <select id="tsAlign">
+                      <option value="center">Tengah (Center)</option>
+                      <option value="left">Kiri (Left)</option>
+                      <option value="right">Kanan (Right)</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: IMPORT DATA EXCEL -->
+      <section id="tab-import" class="admin-tab hidden">
+        <div class="admin-card">
+          <h2 style="font-size: 1.3rem; font-weight: 800; margin-bottom: 6px;">Import Data Peserta dari Excel</h2>
+          <p style="font-size: 0.86rem; color: var(--text-body); margin-bottom: 18px;">
+            Mendukung file <strong>.xlsx</strong> atau <strong>.csv</strong> dengan 9 kolom:
+            <code>Timestamp</code>, <code>PESERTA KEGIATAN</code>, <code>NAMA</code>, <code>NIP</code>, <code>PANGKAT/GOLONGAN</code>, <code>JABATAN</code>, <code>UNIT KERJA</code>, <code>NOMOR HP/WA</code>, <code>ALAMAT EMAIL</code>.
+          </p>
+
+          <div class="mini-grid" style="margin-bottom: 18px;">
+            <div class="field-control-box" style="margin-bottom: 0;">
+              <h4>Penanganan Data Ganda (Duplikat)</h4>
+              <label style="display: block; font-size: 0.84rem; margin-bottom: 6px; cursor: pointer;">
+                <input type="radio" name="dupStrategy" value="last" checked />
+                Pertahankan <strong>Input Terakhir</strong> (data terbaru)
+              </label>
+              <label style="display: block; font-size: 0.84rem; cursor: pointer;">
+                <input type="radio" name="dupStrategy" value="first" />
+                Pertahankan <strong>Input Pertama</strong> (data paling awal)
+              </label>
+            </div>
+
+            <div class="field-control-box" style="margin-bottom: 0;">
+              <h4>Mode Penyimpanan Database</h4>
+              <label style="display: block; font-size: 0.84rem; margin-bottom: 6px; cursor: pointer;">
+                <input type="radio" name="importMode" value="append" checked />
+                <strong>Tambahkan</strong> ke data yang sudah ada di Supabase
+              </label>
+              <label style="display: block; font-size: 0.84rem; cursor: pointer;">
+                <input type="radio" name="importMode" value="replace" />
+                <strong>Ganti Semua</strong> (hapus data lama lalu isi baru)
+              </label>
+            </div>
+          </div>
+
+          <div
+            id="excelDropZone"
+            style="border: 2px dashed var(--accent-light); background: var(--bg-soft); border-radius: var(--radius-lg); padding: 32px 20px; text-align: center; cursor: pointer;"
+          >
+            <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+            <strong style="display: block; font-size: 1rem; color: var(--accent-dark);">
+              Klik di sini untuk memilih file Excel (.xlsx / .csv)
+            </strong>
+            <span style="font-size: 0.82rem; color: var(--text-body);">
+              Otomatis memformat Timestamp ke DD/MM/YYYY HH:mm:ss dan menyaring peserta ganda
+            </span>
+          </div>
+
+          <div id="importProgressStatus" class="alert-box alert-info hidden" style="margin-top: 16px;"></div>
+
+          <div id="importPreviewWrapper" class="hidden" style="margin-top: 22px;">
+            <div class="stats-row">
+              <div class="stat-pill-card">
+                <span>Total Baris Excel</span>
+                <strong id="statRawRows">0</strong>
+              </div>
+              <div class="stat-pill-card">
+                <span>Duplikat Disaring</span>
+                <strong id="statDupRemoved">0</strong>
+              </div>
+              <div class="stat-pill-card">
+                <span>Siap Diimpor (Unik)</span>
+                <strong id="statUniqueRows">0</strong>
+              </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+              <h4 style="font-weight: 800;">Pratinjau 10 Data Pertama Siap Import</h4>
+              <button type="button" id="btnConfirmImport" class="btn btn-primary">
+                Simpan ke Database Supabase
+              </button>
+            </div>
+
+            <div class="table-responsive">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Nama</th>
+                    <th>NIP</th>
+                    <th>Jabatan</th>
+                    <th>Unit Kerja</th>
+                  </tr>
+                </thead>
+                <tbody id="importPreviewBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: DATA PESERTA & EXPORT DIRECT LINK -->
+      <section id="tab-peserta" class="admin-tab hidden">
+        <div class="stats-row">
+          <div class="stat-pill-card">
+            <span>Total Peserta Terdaftar</span>
+            <strong id="totalPesertaCount">0</strong>
+          </div>
+          <div class="stat-pill-card">
+            <span>Peserta ASN (Ber-NIP)</span>
+            <strong id="totalAsnCount">0</strong>
+          </div>
+          <div class="stat-pill-card">
+            <span>Peserta Non-ASN</span>
+            <strong id="totalNonAsnCount">0</strong>
+          </div>
+        </div>
+
+        <div class="admin-card">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px;">
+            <h2 style="font-size: 1.25rem; font-weight: 800;">Daftar Peserta & Tautan Sertifikat</h2>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <button type="button" id="btnExportExcelLinks" class="btn btn-primary btn-sm">
+                Export Excel + Direct Link
+              </button>
+              <button type="button" id="btnDeleteAllPeserta" class="btn btn-danger btn-sm">
+                Hapus Semua Data
+              </button>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px;">
+            <input
+              type="text"
+              id="adminSearchInput"
+              class="form-control"
+              style="flex: 1; min-width: 220px;"
+              placeholder="Cari nama, NIP, atau unit kerja..."
+            />
+            <select id="pageSizeSelect" class="form-control" style="width: auto;">
+              <option value="10">10 baris</option>
+              <option value="25">25 baris</option>
+              <option value="50">50 baris</option>
+              <option value="100">100 baris</option>
+              <option value="999999">Semua</option>
+            </select>
+          </div>
+
+          <div class="table-responsive">
+            <table>
+              <thead>
+                <tr>
+                  <th>No</th>
+                  <th>Timestamp</th>
+                  <th>Nama</th>
+                  <th>NIP</th>
+                  <th>Unit Kerja</th>
+                  <th>Aksi & Direct Link</th>
+                </tr>
+              </thead>
+              <tbody id="pesertaTableBody">
+                <tr>
+                  <td colspan="6" style="text-align: center; color: var(--text-muted);">Memuat data...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 14px; flex-wrap: wrap; gap: 10px;">
+            <span id="paginationInfo" style="font-size: 0.84rem; color: var(--text-body);">Menampilkan 0 data</span>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" id="prevPageBtn" class="btn btn-secondary btn-sm">Sebelumnya</button>
+              <button type="button" id="nextPageBtn" class="btn btn-secondary btn-sm">Berikutnya</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Mobile Floating Bottom Navigation Bar -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav hidden">
+    <button type="button" class="mobile-nav-btn active" data-tab="tab-template">Template</button>
+    <button type="button" class="mobile-nav-btn" data-tab="tab-import">Import Excel</button>
+    <button type="button" class="mobile-nav-btn" data-tab="tab-peserta">Peserta & Link</button>
+    <button type="button" id="mobileLogoutBtn" class="mobile-nav-btn" style="color: var(--danger);">Keluar</button>
+  </nav>
+
+  <!-- Modal Preview Sertifikat di Admin -->
+  <div id="adminPreviewModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+        <h3 style="font-weight: 800;">Pratinjau Sertifikat Peserta</h3>
+        <button type="button" id="closeAdminModalBtn" class="btn btn-secondary btn-sm">Tutup</button>
+      </div>
+      <div class="canvas-preview-frame">
+        <canvas id="adminModalCanvas"></canvas>
+      </div>
+      <div class="action-bar">
+        <button type="button" id="modalDownloadPdfBtn" class="btn btn-primary btn-sm">Unduh PDF</button>
+        <button type="button" id="modalCopyLinkBtn" class="btn btn-secondary btn-sm">Salin Direct Link</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Sertifikat Digital</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <div id="previewBanner" class="preview-banner hidden">
+    Mode Preview Aktif — Menggunakan data contoh lokal (ubah IS_PREVIEW = false di js/supabase-config.js untuk produksi)
+  </div>
+
+  <div class="container">
+    <!-- Hero Section dengan Floating Pill Navbar -->
+    <section class="hero-wrapper">
+      <nav class="pill-navbar">
+        <a href="index.html" class="brand-logo">
+          <span class="brand-icon">✦</span>
+          <span>E-Sertifikat</span>
+        </a>
+        <div class="nav-links">
+          <a href="#cek-sertifikat">Cek Sertifikat</a>
+          <a href="#panduan">Cara Unduh</a>
+        </div>
+        <a href="admin.html" class="btn btn-primary btn-sm">Panel Admin</a>
+      </nav>
+
+      <div class="hero-content" id="cek-sertifikat">
+        <span class="floating-badge left">Verifikasi Instan</span>
+        <span class="floating-badge right">Format PDF A4</span>
+
+        <div class="hero-subbadge">Portal Resmi Penerbitan & Validasi Sertifikat</div>
+        <h1 class="hero-title">
+          Pratinjau & Unduh <br />
+          <span class="highlight-pill">Sertifikat Digital</span>
+        </h1>
+        <p class="hero-desc">
+          Masukkan NIP atau Nama Lengkap Anda untuk menampilkan pratinjau sertifikat secara otomatis dan mengunduhnya dalam format PDF siap cetak.
+        </p>
+
+        <!-- Form Pencarian -->
+        <div class="search-box-card">
+          <form id="searchForm" class="search-form-row">
+            <input
+              type="text"
+              id="searchInput"
+              class="search-input"
+              placeholder="Ketik NIP (tanpa spasi) atau Nama Lengkap..."
+              required
+            />
+            <button type="submit" id="searchBtn" class="btn btn-primary">
+              Cari Sertifikat
+            </button>
+          </form>
+          <div id="searchAlert" class="alert-box alert-info hidden"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daftar Hasil Jika Ditemukan Lebih Dari 1 Peserta -->
+    <section id="resultsCard" class="results-card hidden">
+      <h3 id="resultsCount">Ditemukan beberapa data peserta:</h3>
+      <div id="resultsList"></div>
+    </section>
+
+    <!-- Area Live Preview & Download Sertifikat -->
+    <section id="certificateSection" class="certificate-section hidden">
+      <div class="meta-grid">
+        <div class="meta-item">
+          <span>Nama Peserta</span>
+          <strong id="metaNama">-</strong>
+        </div>
+        <div class="meta-item">
+          <span>NIP</span>
+          <strong id="metaNip">-</strong>
+        </div>
+        <div class="meta-item">
+          <span>Unit Kerja</span>
+          <strong id="metaUnit">-</strong>
+        </div>
+        <div class="meta-item">
+          <span>Timestamp Tercatat</span>
+          <strong id="metaTimestamp">-</strong>
+        </div>
+      </div>
+
+      <div class="canvas-preview-frame">
+        <canvas id="certCanvas"></canvas>
+      </div>
+
+      <div class="action-bar">
+        <button type="button" id="btnDownloadPdf" class="btn btn-primary">
+          Unduh Sertifikat (PDF)
+        </button>
+        <button type="button" id="btnCopyLink" class="btn btn-secondary">
+          Salin Direct Link
+        </button>
+        <button type="button" id="btnResetSearch" class="btn btn-secondary">
+          Cari Peserta Lain
+        </button>
+      </div>
+    </section>
+
+    <!-- Panduan Bernomor (Adaptasi Section Layanan UI Referensi) -->
+    <section class="guide-section" id="panduan">
+      <div class="section-header-center">
+        <h2>
+          Alur Pengambilan <br />
+          <span class="highlight-pill">Sertifikat Peserta</span>
+        </h2>
+      </div>
+
+      <div class="numbered-row">
+        <div class="numbered-index">01</div>
+        <div class="numbered-title">Cari Data atau Buka Link</div>
+        <div class="numbered-desc">
+          Gunakan NIP atau Nama Lengkap pada kolom pencarian di atas, atau buka tautan personal yang dibagikan panitia.
+        </div>
+        <button type="button" class="circle-arrow-btn" onclick="document.getElementById('searchInput').focus()" aria-label="Fokus pencarian">
+          →
+        </button>
+      </div>
+
+      <div class="numbered-row">
+        <div class="numbered-index">02</div>
+        <div class="numbered-title">Pratinjau Otomatis</div>
+        <div class="numbered-desc">
+          Sistem menyusun Nama, NIP, dan Timestamp kehadiran Anda ke atas template sertifikat resmi secara instan.
+        </div>
+        <button type="button" class="circle-arrow-btn" onclick="document.getElementById('searchInput').focus()" aria-label="Pratinjau">
+          →
+        </button>
+      </div>
+
+      <div class="numbered-row">
+        <div class="numbered-index">03</div>
+        <div class="numbered-title">Unduh PDF Resolusi Tinggi</div>
+        <div class="numbered-desc">
+          Klik tombol Unduh Sertifikat (PDF) untuk menyimpan dokumen A4 Landscape beresolusi penuh tanpa pecah.
+        </div>
+        <button type="button" class="circle-arrow-btn" onclick="document.getElementById('searchInput').focus()" aria-label="Unduh">
+          →
+        </button>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      © 2026 Portal Sertifikat Digital • Terintegrasi Supabase
+    </footer>
+  </div>
+
+  <script type="module" src="js/portal.js"></script>
+</body>
+</html>
